@@ -45,7 +45,7 @@ TRACE = ROOT / "docs" / "tools" / "trace.py"
 PLANES = ROOT / "scripts" / "dev" / "planes.py"
 HOOK_MARKER = "# aieng-service-provenance-managed-v1"
 WORKSPACE_ROOT = ROOT.parents[1]
-DB_CONTRACT = ROOT.parent / "ai-engineer-db-contract"
+DB_CONTRACT = ROOT.parent / "agent-engineer-db-contract"
 # The package that pins the database contract, and the package it pins (features/database-release-check.md).
 APPLICATION = ROOT / "packages" / "application"
 CONTRACT_PACKAGE = "@aiengineer/database-contract"
@@ -54,7 +54,7 @@ ENTRYPOINTS = ["AGENTS.md", "features/README.md", "docs/ENVIRONMENT.md", "README
 SIBLINGS = {
     "ai-engineer-db-contract": DB_CONTRACT,
     "review-workspace": REVIEW_WORKSPACE,
-    "mission-control": WORKSPACE_ROOT / "platform" / "mission-control",
+    "mission-control": WORKSPACE_ROOT / "platform" / "agentic-mission-control",
 }
 LOOPBACK = {"127.0.0.1", "localhost", "[::1]", "::1"}
 CHECK_STEPS = [
@@ -295,7 +295,7 @@ def status() -> int:
         )
     elif consumed["sibling_checkout_version"] not in (None, pin["version"]):
         hints.append(
-            f"the sibling ai-engineer-db-contract checkout is at {consumed['sibling_checkout_version']}; "
+            f"the sibling agent-engineer-db-contract checkout is at {consumed['sibling_checkout_version']}; "
             f"this service pins {pin['version']} and starts only on a database of that release "
             "(features/database-release-check.md)"
         )

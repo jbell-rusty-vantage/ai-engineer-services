@@ -59,7 +59,7 @@ let workspace: string;
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), "aieng-schema-"));
-  workspace = join(root, "ai-engineer-db-contract", "workspace");
+  workspace = join(root, "agent-engineer-db-contract", "workspace");
   for (const directory of ["search", "relations/api", "domains"])
     await mkdir(join(workspace, directory), { recursive: true });
   await writeFile(join(workspace, "fingerprint.json"), JSON.stringify(fingerprint));
@@ -225,7 +225,7 @@ describe("schema workspace location", () => {
   });
 
   it("is undefined when neither exists", () => {
-    expect(resolveSchemaWorkspaceDirectory({}, join(root, "ai-engineer-db-contract"))).toBeUndefined();
+    expect(resolveSchemaWorkspaceDirectory({}, join(root, "agent-engineer-db-contract"))).toBeUndefined();
   });
 });
 

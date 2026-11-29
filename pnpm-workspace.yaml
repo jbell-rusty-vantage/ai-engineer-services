@@ -2,7 +2,7 @@ packages:
   - "apps/*"
   - "packages/*"
 
-# Same pins as platform/knowledge-services so both services share one toolchain.
+# Same pins as platform/agent-knowledge-services so both services share one toolchain.
 catalog:
   "@modelcontextprotocol/sdk": 1.30.0
   "@types/node": 26.4.0

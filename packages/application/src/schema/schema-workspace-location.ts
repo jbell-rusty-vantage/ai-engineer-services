@@ -29,6 +29,6 @@ export function resolveSchemaWorkspaceDirectory(
   if (configured) return resolve(configured);
   const repository = repositoryRoot(start);
   if (!repository) return undefined;
-  const sibling = resolve(repository, "..", "ai-engineer-db-contract", "workspace");
+  const sibling = resolve(repository, "..", "agent-engineer-db-contract", "workspace");
   return existsSync(join(sibling, schemaWorkspaceFingerprintFile)) ? sibling : undefined;
 }

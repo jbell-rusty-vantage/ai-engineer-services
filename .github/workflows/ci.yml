@@ -7,7 +7,7 @@ on:
 
 # No secrets and no database: the fast gate is unit tests, types and lint (SPEC-03 K7, OVE-243). The lab and remote
 # proofs (pnpm lab:prove-surfaces, pnpm eval:consumer-surface with a database) never run here. Actions are pinned to a
-# release commit (the same pins as aiengineer/ai-engineer-db-contract).
+# release commit (the same pins as aiengineer/agent-engineer-db-contract).
 permissions:
   contents: read
 

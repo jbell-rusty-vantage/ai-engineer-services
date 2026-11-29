@@ -2,7 +2,7 @@
 """Trace the provenance chain: interview → decision → spec → issue → commit → completion.
 
 The chain and its record formats are Mission Control's SPEC-02
-(platform/mission-control/docs/specs/agentic-sdlc-2026-11/SPEC-02-PROVENANCE-CHAIN.md). Git and
+(platform/agentic-mission-control/docs/specs/agentic-sdlc-2026-11/SPEC-02-PROVENANCE-CHAIN.md). Git and
 Markdown are canonical; Linear is read from a cached snapshot; the trace is derived and never
 edited. Standard library only. Copied from the AI Engineer database contract's copy of Mission
 Control's tool for the repository kit (SPEC-03 K1, AS-D67, OVE-243); there is no upstream (AS-D65),
@@ -58,7 +58,7 @@ WORKSPACE_ROOT = REPO_ROOT.parents[1]  # the BellLabs umbrella (not a git reposi
 # name platform/mission-control/goals#<anchor>); with neither, any anchor is accepted.
 GOALS = (
     REPO_ROOT / "docs" / "knowledge" / "goals.md",
-    WORKSPACE_ROOT / "platform" / "mission-control" / "docs" / "knowledge" / "goals.md",
+    WORKSPACE_ROOT / "platform" / "agentic-mission-control" / "docs" / "knowledge" / "goals.md",
 )
 # Record sources outside this repository, read only when the checkout exists:
 # (name, root, globs under root). Never written.
@@ -70,7 +70,7 @@ EXTERNAL = (
     ),
     (
         "mission-control",
-        WORKSPACE_ROOT / "platform" / "mission-control",
+        WORKSPACE_ROOT / "platform" / "agentic-mission-control",
         ("docs/specs/*/answers/*.md", "docs/adr/[0-9][0-9][0-9][0-9]-*.md"),
     ),
 )

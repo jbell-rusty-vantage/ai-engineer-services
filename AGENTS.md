@@ -31,7 +31,7 @@ Also `./dev doctor`, `./dev test unit|surface`, `./dev hooks install`, `./dev pl
 | Errors are `{ code, message, detail? }` with `ProductErrorCode`; a read the deployment cannot answer is `NOT_AVAILABLE`, never empty | `operations.test.ts` "maps every error code"; `product-service.test.ts` "answers NOT_AVAILABLE" |
 | Local by default: scripts load only `.env.lab` (loopback lab); a remote needs `AIENG_DB_REMOTE_CONFIRM=<project ref>`; lab scripts refuse any remote | `config.test.ts`; `./dev status` `database_target` |
 | Database names are read only by `packages/application/src/config.ts`; every variable is registered | `config/env.registry.yaml`, [environment](docs/ENVIRONMENT.md) |
-| Knowledge capabilities belong to `../../platform/knowledge-services` (its HTTP client only); missions to `../../platform/mission-control`; `../ai-engineer-web` is a client, no product logic there | review |
+| Knowledge capabilities belong to `../../platform/agent-knowledge-services` (its HTTP client only); missions to `../../platform/agentic-mission-control`; `../ai-engineer-web` is a client, no product logic there | review |
 | Every commit ends with `Refs:` (OVE-n, B08-S<n>, D-<n>, AS-S<n>, ADR-NNNN), and `Decisions:` / `Docs:` when they apply | commit-msg hook and CI `provenance` job, warn-only ([provenance](features/provenance.md)) |
 | The fast gate passes on Linux | `.github/workflows/ci.yml` runs `./dev check` |
 
