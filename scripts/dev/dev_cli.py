@@ -54,7 +54,7 @@ ENTRYPOINTS = ["AGENTS.md", "features/README.md", "docs/ENVIRONMENT.md", "README
 SIBLINGS = {
     "ai-engineer-db-contract": DB_CONTRACT,
     "review-workspace": REVIEW_WORKSPACE,
-    "mission-control": WORKSPACE_ROOT / "platform" / "mission-control",
+    "mission-control": WORKSPACE_ROOT / "platform" / "agentic-mission-control",
 }
 LOOPBACK = {"127.0.0.1", "localhost", "[::1]", "::1"}
 CHECK_STEPS = [

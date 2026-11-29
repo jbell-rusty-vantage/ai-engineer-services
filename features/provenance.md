@@ -3,8 +3,8 @@
 Every commit since 2026-11-18 traces to the owner's words: it ends with `Refs:` naming a record or issue, and
 `Decisions:` / `Docs:` when they apply. The trace reads git, this repository's Markdown, the records held in sibling
 checkouts and a cached Linear snapshot; it is derived and never edited. Chain and record formats: Mission Control
-[SPEC-02](../../../platform/mission-control/docs/specs/agentic-sdlc-2026-11/SPEC-02-PROVENANCE-CHAIN.md#chain); the kit:
-[SPEC-03](../../../platform/mission-control/docs/specs/agentic-sdlc-2026-11/SPEC-03-REPO-KIT.md#parts).
+[SPEC-02](../../../platform/agentic-mission-control/docs/specs/agentic-sdlc-2026-11/SPEC-02-PROVENANCE-CHAIN.md#chain); the kit:
+[SPEC-03](../../../platform/agentic-mission-control/docs/specs/agentic-sdlc-2026-11/SPEC-03-REPO-KIT.md#parts).
 
 - Code: `docs/tools/trace.py` (the database contract's copy; its docstring lists how it differs from Mission
   Control's), hook logic `scripts/dev/hooks/commit-msg`, CI job `provenance` in `.github/workflows/ci.yml`.

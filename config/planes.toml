@@ -20,7 +20,7 @@ workspace = "../.."
 # One line per remote call; never values or result rows.
 audit_log = ".scratch/planes/audit.jsonl"
 # Where schema changes go; `./dev db` refuses DDL everywhere and names this. This service owns no schema.
-installer = "scripts/install-ai-engineer.mjs in aiengineer/ai-engineer-db-contract (this service owns no schema)"
+installer = "scripts/install-ai-engineer.mjs in aiengineer/agent-engineer-db-contract (this service owns no schema)"
 statement_timeout_ms = 10000
 connect_timeout_s = 10
 row_limit = 200
@@ -50,7 +50,7 @@ url = "https://wkythqbofmckbuoothhn.supabase.co"
 database = "postgres"
 mcp = "supabase-aieng"
 service_reaches_with = "AIENG_DB_URL + AIENG_DB_PUBLISHABLE_KEY + AIENG_DB_SECRET_KEY, only with AIENG_DB_REMOTE_CONFIRM (docs/ENVIRONMENT.md)"
-sources = ["platform/mission-control/config/planes.toml", "docs/navigation/DATA-PLANES-AND-CREDENTIALS.md"]
+sources = ["platform/agentic-mission-control/config/planes.toml", "docs/navigation/DATA-PLANES-AND-CREDENTIALS.md"]
 repo_names = { ai-engineer-service = "AIENG_DB_" }
 
 [plane.aieng-db.endpoints]
@@ -72,7 +72,7 @@ url = "https://wkythqbofmckbuoothhn.supabase.co"
 protected_buckets = ["ai-engineer-transcripts", "matthew-berman-transcripts", "research-ingestion-intents", "ai-engineer-cloud-bucket"]
 disposable_buckets = ["capability-bundles"]
 other_buckets = ["aieng-workspaces", "source-captures"]
-sources = ["platform/mission-control/config/planes.toml"]
+sources = ["platform/agentic-mission-control/config/planes.toml"]
 
 [plane.aieng-storage.roles]
 admin = { secrets = "aieng-db.env", name = "AIENG_DB_SECRET_KEY" }
@@ -98,7 +98,7 @@ api_port = 55621  # the service's default target: .env.lab AIENG_DB_URL
 database = "postgres"
 workdir = "platform/ai-engineer-research-2026-11-02/lab"
 up = "supabase start --workdir <workdir>"
-sources = ["platform/mission-control/config/planes.toml", "docs/state/2026-11-17/plan/inputs/DATA-ACCESS.md"]
+sources = ["platform/agentic-mission-control/config/planes.toml", "docs/state/2026-11-17/plan/inputs/DATA-ACCESS.md"]
 
 [plane.lab-aieng-build04.roles]
 admin = { container = "supabase_db_disposable-aieng-build04", verified = false }
