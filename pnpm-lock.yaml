@@ -159,8 +159,8 @@ importers:
   packages/application:
     dependencies:
       '@aiengineer/database-contract':
-        specifier: file:../../vendor/aiengineer-database-contract-0.12.0.tgz
-        version: file:vendor/aiengineer-database-contract-0.12.0.tgz
+        specifier: file:../../vendor/aiengineer-database-contract-0.15.0.tgz
+        version: file:vendor/aiengineer-database-contract-0.15.0.tgz
       '@aiengineer/service-contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -221,9 +221,9 @@ importers:
 
 packages:
 
-  '@aiengineer/database-contract@file:vendor/aiengineer-database-contract-0.12.0.tgz':
-    resolution: {integrity: sha512-srjeR1YBbdY1jEp2b8JS+Ujq3CSuHTPfMIVguw28bHz7PRdIFU5SKStoj9KnKa8Ujbc0dUeuan2Z96MEWhPkBg==, tarball: file:vendor/aiengineer-database-contract-0.12.0.tgz}
-    version: 0.12.0
+  '@aiengineer/database-contract@file:vendor/aiengineer-database-contract-0.15.0.tgz':
+    resolution: {integrity: sha512-ucHwTTKATGvTy+cDov0PVRcKZGf4b529xtRqArUM276YCgrehkGBy9E9OrBDD0sWeg/64rtyXEpNsW0huxLQNw==, tarball: file:vendor/aiengineer-database-contract-0.15.0.tgz}
+    version: 0.15.0
     engines: {node: '>=20'}
 
   '@biomejs/biome@2.5.14':
@@ -1992,7 +1992,7 @@ packages:
 
 snapshots:
 
-  '@aiengineer/database-contract@file:vendor/aiengineer-database-contract-0.12.0.tgz': {}
+  '@aiengineer/database-contract@file:vendor/aiengineer-database-contract-0.15.0.tgz': {}
 
   '@biomejs/biome@2.5.14':
     optionalDependencies:
