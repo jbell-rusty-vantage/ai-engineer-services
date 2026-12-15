@@ -1,5 +1,9 @@
 # Architecture
 
+> **Not yet architected (2026-12-15).** This page describes the prototype as built, not the service's
+> architecture. The runtime is undecided; the scope is the product API, the user API and the AI Engineer assistant's
+> tooling. See [status](../README.md#status-not-yet-architected).
+
 ## Call graph
 
 ```

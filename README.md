@@ -4,6 +4,19 @@ The AI Engineer product and knowledge API, its MCP server and the `aieng` CLI. E
 operations: the database layer in [`ai-engineer-db-contract`](../ai-engineer-db-contract) enforces permissions,
 freezing and audit, and this service adds transports, edge validation and server-side byte custody.
 
+## Status: not yet architected
+
+**2026-12-15.** The AI Engineer service has not been architected, and its runtime has not been chosen. What is
+decided is what it will hold:
+
+- the **product API**,
+- the **user API**, and
+- the **tooling the AI Engineer assistant uses**.
+
+The code in this repository is a prototype (TypeScript, Fastify, an MCP server and the `aieng` CLI). It is
+reference material, not the design: it does not settle the runtime, the package layout or the transports. The
+status lines below describe that prototype.
+
 **Status (2026-11-05): prototype increment 1 (Build 06) plus the Build 07 research operations** (research requests, editable datasets, statements and evidence). Proven against a disposable Supabase lab stack, not deployed.
 
 **Consumer surface (2026-11-15):** knowledge reads (`search_knowledge`, `get_claim`, `get_entity`, `get_fact_evidence`, `list_entity_changes`, `get_summary_evidence`, `get_source`, `list_due`), schema navigation, a guide and a describe, on every transport (77 public operations, 19 MCP tools). Unit-tested, and the knowledge reads are proven on the disposable lab stack (not deployed): they need database contract migration `20261115130000` (Build 08 D-82), which gives a signed-in request the deployment's knowledge tenant. Against a database without it they answer `NOT_AVAILABLE`, never an empty result. A client grant needs the `read` scope for them.

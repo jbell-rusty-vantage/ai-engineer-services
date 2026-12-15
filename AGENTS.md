@@ -1,5 +1,9 @@
 # AI Engineer service: agent guide
 
+**Not yet architected (2026-12-15).** The service's architecture and runtime are undecided. Its scope is decided: the
+product API, the user API and the AI Engineer assistant's tooling. The code here is a prototype; do not treat its
+stack, layout or transports as decided. See [status](README.md#status-not-yet-architected).
+
 The AI Engineer product API, MCP server (stdio and remote HTTP), `aieng` CLI, typed client and agent skills, over the
 schema of `../ai-engineer-db-contract`. Read `../AGENTS.md` and `../../AGENTS.md` first. Proven on the disposable lab
 stack only, not deployed. Map of what a user can reach: [features](features/README.md); design:
