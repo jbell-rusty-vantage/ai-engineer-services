@@ -4,7 +4,7 @@
 Modelled on the AI Engineer database contract's ./dev and Mission Control's (SPEC-03 K2). Every
 input is a flag, JSON on stdout where a result is data, typed exit codes, and an error names the
 fix. Standard library only, so ``./dev status`` and ``./dev doctor`` run before ``pnpm install``.
-Nothing here opens a database session except ``./dev db`` (read-only, ``--plane`` required);
+Database inspection uses ``./dev db`` or the named ``./dev aieng`` read-only profile;
 ``status`` only checks whether loopback ports accept a connection.
 
   ./dev status                  orient in one call (JSON): branch, ahead/behind, dirty files, the
@@ -16,7 +16,7 @@ Nothing here opens a database session except ``./dev db`` (read-only, ``--plane`
                                 planes.py planes check and the provenance check
                                 (trace.py check --range <upstream>..HEAD, warn-only)
   ./dev test unit|surface       pnpm test | pnpm build + pnpm eval:consumer-surface --without-database
-  ./dev trace show|build|check|linear pull   the provenance chain (docs/tools/trace.py)
+  ./dev trace show|build|check|github pull   the provenance chain (docs/tools/trace.py)
   ./dev hooks install|status    the warn-only commit-msg hook (scripts/dev/hooks/commit-msg)
   ./dev planes list|show P|check            the data-plane registry config/planes.toml (no network)
   ./dev db status|schema|query --plane P    read-only database sessions (scripts/dev/planes.py)
@@ -277,7 +277,7 @@ def status() -> int:
     target = database_target()
     consumed = contract()
     pin: dict[str, object] = consumed["pin"]  # type: ignore[assignment]
-    snapshot = ROOT / ".sdlc" / "trace" / "linear-snapshot.json"
+    snapshot = ROOT / ".sdlc" / "trace" / "github-snapshot.json"
     hints = []
     if ahead:
         hints.append(f"{ahead} commit(s) not pushed to {up}")
@@ -306,7 +306,7 @@ def status() -> int:
     if hook_state() != "managed":
         hints.append("the provenance commit-msg hook is not installed: `./dev hooks install`")
     if not snapshot.is_file():
-        hints.append("no Linear snapshot: OVE ids are checked for shape only (`./dev trace linear pull`)")
+        hints.append("no GitHub snapshot: GH ids are checked for shape only (`./dev trace github pull`)")
     emit(
         {
             "repo": "ai-engineer-service",
@@ -325,7 +325,7 @@ def status() -> int:
             "database_target": target,
             "local_services": local_services(),
             "hooks": {"commit-msg": hook_state(), "dir": str(hooks_dir())},
-            "trace": {"linear_snapshot": snapshot.is_file()},
+            "trace": {"github_snapshot": snapshot.is_file()},
             "siblings": {name: path.is_dir() for name, path in SIBLINGS.items()},
             "entrypoints": ENTRYPOINTS,
             "hints": hints,
@@ -514,7 +514,7 @@ def main() -> int:
     p_test.add_argument("layer", choices=sorted(TEST_LAYERS))
     sub.add_parser(
         "trace",
-        help="the provenance chain: show ID | build | check | linear pull",
+        help="the provenance chain: show ID | build | check | github pull",
         description="Examples: ./dev trace show AS-S9   ./dev trace check   ./dev trace build",
         add_help=False,
     )
@@ -522,7 +522,19 @@ def main() -> int:
     p_hooks.add_argument("action", choices=("install", "status"))
     sub.add_parser("planes", help="the data-plane registry: list | show PLANE | check", add_help=False)
     sub.add_parser("db", help="read-only database sessions: status | schema | query --plane P", add_help=False)
+    sub.add_parser("aieng", help="inspect AI Engineer cloud runs, database and artifacts", add_help=False)
     argv = sys.argv[1:]
+    if argv and argv[0] == "aieng":
+        runtime = Path(os.environ.get("MC_RUNTIME_DIR") or SIBLINGS["mission-control"]).resolve()
+        cli = runtime / "tools/dev/dev_cli.py"
+        if not cli.is_file() or not cli.with_name("aieng_cloud.py").is_file():
+            return fail(
+                "AI Engineer cloud runner unavailable",
+                "set MC_RUNTIME_DIR to the Mission Control checkout containing tools/dev/aieng_cloud.py",
+                3,
+            )
+        command = [sys.executable, "-X", "utf8", str(cli), *argv]
+        return subprocess.run(command, cwd=runtime, check=False).returncode
     if argv and argv[0] == "trace":
         return trace(argv[1:])
     if argv and argv[0] in {"planes", "db"}:

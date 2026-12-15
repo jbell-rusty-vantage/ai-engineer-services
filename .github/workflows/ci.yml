@@ -42,7 +42,7 @@ jobs:
   # Provenance (SPEC-03 K1; Mission Control SPEC-02 §5): every commit since the 2026-11-18 cutover ends with `Refs:`
   # naming an id. Warn-only until the owner switches SDLC_TRACE to block: gaps are printed, the job passes. Ids held
   # outside this repository (B08-S<n>, D-<n>, AS-S<n>, AS-D<n>, ADR-NNNN) are noted, not checked: those checkouts are
-  # absent on CI. OVE ids are checked for shape only (no Linear snapshot on CI).
+  # absent on CI. GH ids are checked for shape only (no GitHub snapshot on CI).
   provenance:
     runs-on: ubuntu-latest
     timeout-minutes: 5

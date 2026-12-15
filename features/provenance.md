@@ -1,10 +1,12 @@
 # Provenance
 
+GH-n identifies issue n in private jbell-rusty-vantage/belllabs-design. Historical OVE aliases resolve through the imported issue header. Never commit a private snapshot.
+
 Every commit since 2026-11-18 traces to the owner's words: it ends with `Refs:` naming a record or issue, and
 `Decisions:` / `Docs:` when they apply. The trace reads git, this repository's Markdown, the records held in sibling
-checkouts and a cached Linear snapshot; it is derived and never edited. Chain and record formats: Mission Control
-[SPEC-02](../../../platform/agentic-mission-control/docs/specs/agentic-sdlc-2026-11/SPEC-02-PROVENANCE-CHAIN.md#chain); the kit:
-[SPEC-03](../../../platform/agentic-mission-control/docs/specs/agentic-sdlc-2026-11/SPEC-03-REPO-KIT.md#parts).
+checkouts and a cached GitHub snapshot; it is derived and never edited. Chain and record formats: Mission Control
+[SPEC-02](https://github.com/jbell-rusty-vantage/agentic-mission-control/blob/e2e188347703db5e9b554bd2faa99d3ee9265593/docs/specs/agentic-sdlc-2026-11/SPEC-02-PROVENANCE-CHAIN.md#chain); the kit:
+[SPEC-03](https://github.com/jbell-rusty-vantage/agentic-mission-control/blob/e2e188347703db5e9b554bd2faa99d3ee9265593/docs/specs/agentic-sdlc-2026-11/SPEC-03-REPO-KIT.md#parts).
 
 - Code: `docs/tools/trace.py` (the database contract's copy; its docstring lists how it differs from Mission
   Control's), hook logic `scripts/dev/hooks/commit-msg`, CI job `provenance` in `.github/workflows/ci.yml`.
@@ -15,7 +17,7 @@ checkouts and a cached Linear snapshot; it is derived and never edited. Chain an
 | --- | --- |
 | `B08-S<n>` (schema session), `D-<n>` (schema decision) | the [review workspace](../../../platform/ai-engineer-research-2026-11-02/schema-units/provenance/records/REVIEW-LEDGER.md): answers `id:` frontmatter, decision tables and headings under `reviews/`. Not a git repository; absent, the id is a note |
 | `AS-S<n>`, `AS-D<n>`, `ADR-NNNN` | Mission Control's answers files and `docs/adr/`; absent, a note |
-| `OVE-n` | the Linear snapshot `.sdlc/trace/linear-snapshot.json` (git-ignored); without one, shape only |
+| `GH-n` | the GitHub snapshot `.sdlc/trace/github-snapshot.json` (git-ignored); without one, shape only |
 
 ## Drive it
 
@@ -23,7 +25,7 @@ checkouts and a cached Linear snapshot; it is derived and never edited. Chain an
 ./dev trace check                    # records, cited issues and commits since the cutover; warn-only
 ./dev trace show AS-S9               # the chain around any id, commit SHA or path (--json)
 ./dev trace build                    # .sdlc/trace/trace.json and COVERAGE.md
-./dev trace linear pull              # snapshot through GraphQL; LINEAR_API_KEY from the environment only
+./dev trace github pull              # private belllabs-design issues via authenticated gh
 ./dev hooks install                  # the warn-only commit-msg hook
 ```
 

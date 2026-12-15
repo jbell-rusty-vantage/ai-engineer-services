@@ -3,7 +3,7 @@
 
 The chain and its record formats are Mission Control's SPEC-02
 (platform/agentic-mission-control/docs/specs/agentic-sdlc-2026-11/SPEC-02-PROVENANCE-CHAIN.md). Git and
-Markdown are canonical; Linear is read from a cached snapshot; the trace is derived and never
+Markdown are canonical; GitHub is read from a cached snapshot; the trace is derived and never
 edited. Standard library only. Copied from the AI Engineer database contract's copy of Mission
 Control's tool for the repository kit (SPEC-03 K1, AS-D67, OVE-243); there is no upstream (AS-D65),
 so a fix here is made here.
@@ -17,22 +17,20 @@ Differences from the Mission Control copy (the same as the database contract's):
 - No goals document here: an issue's ``Goal:`` anchors are read from Mission Control's goals when
   that checkout exists, otherwise any anchor is accepted.
 - Issue rules apply only to the issues this repository's commits cite.
-- ``linear pull`` reads ``LINEAR_API_KEY`` from the environment only (the repository ``.env`` holds
-  database credentials and is never read).
 
 Usage:
-  python -X utf8 docs/tools/trace.py show OVE-225       # the chain around any id
+  python -X utf8 docs/tools/trace.py show GH-10       # the chain around any id
   python -X utf8 docs/tools/trace.py show AS-S3 --json
   python -X utf8 docs/tools/trace.py build              # .sdlc/trace/trace.json + COVERAGE.md
   python -X utf8 docs/tools/trace.py check              # records, issues, commits since cutover
   python -X utf8 docs/tools/trace.py check --message-file .git/COMMIT_EDITMSG   # commit-msg hook
   python -X utf8 docs/tools/trace.py check --range origin/main..HEAD          # CI
-  python -X utf8 docs/tools/trace.py linear pull        # snapshot via GraphQL (LINEAR_API_KEY)
+  python -X utf8 docs/tools/trace.py github pull        # snapshot via GitHub CLI (gh auth login)
 
-Ids: OVE-n (issue), <FAM>-S<n> (session, e.g. B08-S1, AS-S9), <FAM>-D<n> (decision, e.g. AS-D67),
+Ids: GH-n (belllabs-design issue), OVE-n (historical), <FAM>-S<n> (session, e.g. B08-S1, AS-S9), <FAM>-D<n> (decision, e.g. AS-D67),
 D-<n> (schema-program decision), ADR-NNNN, ID-n (idea), a commit SHA or a path. ``check`` reports and exits 0 under SDLC_TRACE=warn (the default) and exits 1 on a
 problem under SDLC_TRACE=block.
-Exit codes: 0 ok, 1 problems (block mode), 2 usage, 3 id not found, 4 Linear unreachable or no key.
+Exit codes: 0 ok, 1 problems (block mode), 2 usage, 3 id not found, 4 GitHub unreachable or no key.
 """
 
 from __future__ import annotations
@@ -44,8 +42,6 @@ import os
 import re
 import subprocess
 import sys
-import urllib.error
-import urllib.request
 from collections import defaultdict, deque
 from pathlib import Path
 from typing import Any
@@ -76,10 +72,9 @@ EXTERNAL = (
 )
 SKIP_LOCAL_MARKDOWN = ("node_modules/", "lab-results/")
 TRACE_DIR = Path(".sdlc") / "trace"
-LINEAR_URL = "https://api.linear.app/graphql"
-LINEAR_TEAM = "OVE"
+REPOSITORY = "jbell-rusty-vantage/belllabs-design"
 
-ISSUE = re.compile(r"^OVE-\d+$")
+ISSUE = re.compile(r"^(?:GH|OVE)-\d+$")
 SESSION = re.compile(r"^[A-Z][A-Z0-9]*-S\d+$")
 DECISION = re.compile(r"^(?:[A-Z][A-Z0-9]*-)?D-?\d+$")
 PROGRAM_FAMILY = re.compile(r"^(?:B\d+-[SD]\d+|D-\d+)$")  # the schema program's records
@@ -87,12 +82,12 @@ ADR = re.compile(r"^ADR-\d{4}$")
 IDEA = re.compile(r"^ID-\d+$")
 SHA = re.compile(r"^[0-9a-f]{7,40}$")
 ANY_ID = re.compile(
-    r"(?<![\w-])(?:OVE-\d+|ADR-\d{4}|ID-\d+|D-\d+|[A-Z][A-Z0-9]*-[SD]\d+)(?![\w-])"
+    r"(?<![\w-])(?:(?:GH|OVE)-\d+|ADR-\d{4}|ID-\d+|D-\d+|[A-Z][A-Z0-9]*-[SD]\d+)(?![\w-])"
 )
 REVIEW_DECISION_CELL = re.compile(r"^\|\s*\**((?:D-\d+)(?:\s*[/,]\s*D-\d+)*)\**\s*\|")
 REVIEW_DECISION_HEADING = re.compile(r"^#+\s.*")
 BARE_DECISION = re.compile(r"(?<![\w-])D-\d+(?![\w-])")
-SUBJECT_ISSUE = re.compile(r"\((OVE-\d+)\)\s*$")
+SUBJECT_ISSUE = re.compile(r"\(((?:GH|OVE)-\d+)\)\s*$")
 TRAILER = re.compile(r"^([A-Za-z][A-Za-z0-9-]*):\s*(.*)$")
 TABLE_DECISION = re.compile(r"^\|\s*\**([A-Z][A-Z0-9]*-D\d+)\**\s*\|")
 MD_LINK = re.compile(r"\]\(<?([^)\s>]+)>?\)")
@@ -185,7 +180,7 @@ class Graph:
         if kind == "issue":
             snap = self.snapshot
             if snap and snap.get("complete"):
-                return any(i["identifier"] == ident for i in snap["issues"])
+                return ident.startswith("OVE-") or any(i["identifier"] == ident for i in snap["issues"])
             return True
         return self.defined(ident)
 
@@ -352,7 +347,7 @@ def collect_markdown(graph: Graph) -> None:
             continue
         meta = frontmatter(text)
         decided = [d for d in as_list(meta.get("decisions")) if DECISION.match(d)]
-        tracked = [i for i in as_list(meta.get("linear")) if ISSUE.match(i)]
+        tracked = [i for i in as_list(meta.get("github")) + as_list(meta.get("linear")) if ISSUE.match(i)]
         if decided or tracked:
             spec = doc(graph, rel(path), texts)
             spec["kind"] = "spec"
@@ -541,11 +536,11 @@ def find_commit(graph: Graph, prefix: str) -> str | None:
     return matches[0] if len(matches) == 1 else None
 
 
-# ------------------------------------------------------------------------------------ linear
+# ------------------------------------------------------------------------------------ GitHub
 
 
 def snapshot_path() -> Path:
-    return trace_dir() / "linear-snapshot.json"
+    return trace_dir() / "github-snapshot.json"
 
 
 def load_snapshot() -> dict[str, Any] | None:
@@ -582,7 +577,7 @@ def goal_line(text: str) -> list[str]:
     return []
 
 
-def collect_linear(graph: Graph) -> None:
+def collect_github(graph: Graph) -> None:
     snap = load_snapshot()
     graph.snapshot = snap
     if not snap:
@@ -596,13 +591,16 @@ def collect_linear(graph: Graph) -> None:
             if found:
                 completion = found
         provenance = keyed_lines(description, "Provenance", PROVENANCE_KEYS)
+        imported = re.search(r" · Created ([0-9T:.\-]+Z) · Last source update ", description.split("\n", 1)[0])
+        created_at = imported[1] if imported and issue.get("legacy") else issue.get("created_at", "")
         graph.node(
             ident,
             "issue",
+            legacy=issue.get("legacy"),
             title=issue.get("title", ""),
             state=issue.get("state", ""),
             state_type=issue.get("state_type", ""),
-            created_at=issue.get("created_at", ""),
+            created_at=created_at,
             completed_at=issue.get("completed_at") or "",
             url=issue.get("url", ""),
             goal=goal_line(description),
@@ -628,86 +626,76 @@ def collect_linear(graph: Graph) -> None:
                 graph.edge(ident, "completes", full)
 
 
-def linear_key() -> str:
-    # Environment only: this repository's .env holds database credentials and is never read here.
-    return os.environ.get("LINEAR_API_KEY", "")
+def github_pages(endpoint: str) -> list[dict]:
+    """Use gh credentials and reject incomplete responses."""
+    result = subprocess.run(
+        ["gh", "api", "--hostname", "github.com", "--paginate", "--slurp", f"repos/{REPOSITORY}/{endpoint}"],
+        capture_output=True, encoding="utf-8", check=True, timeout=180,
+    )
+    return [item for page in json.loads(result.stdout) for item in page]
 
 
-ISSUES_QUERY = """
-query($after: String) {
-  issues(first: 100, after: $after, filter: {team: {key: {eq: "%s"}}}) {
-    pageInfo { hasNextPage endCursor }
-    nodes {
-      identifier title url description createdAt completedAt
-      state { name type } parent { identifier } comments(first: 50) { nodes { body } }
-    }
-  }
-}
-"""
+def github_issues() -> list[dict]:
+    comments: dict[str, list[str]] = {}
+    for comment in github_pages("issues/comments?per_page=100&sort=created&direction=asc"):
+        comments.setdefault(comment["issue_url"], []).append(comment["body"])
+    issues = []
+    for item in github_pages("issues?state=all&per_page=100&sort=created&direction=asc"):
+        if "pull_request" in item:
+            continue
+        status = item.get("status") or {}
+        category = status.get("category", "")
+        if item["state"] == "closed":
+            category = "completed" if item.get("state_reason") == "completed" else "canceled"
+        body = item.get("body") or ""
+        legacy = re.match(r"^\[((?:GH|OVE)-\d+)\]\(https://linear\.app/overtonbell/issue/\1/", body)
+        parent = item.get("parent_issue_url") or ""
+        if parent and not parent.startswith(f"https://api.github.com/repos/{REPOSITORY}/issues/"):
+            parent = ""
+        issues.append({
+            "identifier": f"GH-{item['number']}",
+            "legacy": legacy[1] if legacy else None,
+            "title": item["title"],
+            "url": item["html_url"],
+            "description": body,
+            "created_at": item["created_at"],
+            "updated_at": item["updated_at"],
+            "completed_at": item["closed_at"],
+            "state": status.get("name") or item["state"],
+            "state_type": category,
+            "parent": "GH-" + parent.split("/")[-1] if parent else None,
+            "comments": comments.get(item["url"], []),
+            "labels": [label["name"] for label in item["labels"]],
+            "assignees": [user["login"] for user in item["assignees"]],
+            "milestone": (item.get("milestone") or {}).get("title"),
+        })
+    for field in ("identifier", "legacy"):
+        values = [issue[field] for issue in issues if issue[field]]
+        if len(values) != len(set(values)):
+            raise ValueError(f"duplicate issue {field}")
+    return issues
 
 
-def linear_pull() -> int:
-    key = linear_key()
-    if not key:
-        print(
-            "trace: no LINEAR_API_KEY in the environment; export it, or have the agent "
-            f"write {TRACE_DIR.as_posix()}/linear-snapshot.json from the Linear MCP (SPEC-02 §4)",
-            file=sys.stderr,
-        )
+def github_pull() -> int:
+    try:
+        issues = github_issues()
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError) as error:
+        print(f"trace: GitHub pull failed ({type(error).__name__}). Check gh auth and repository access.", file=sys.stderr)
         return 4
-    issues: list[dict[str, Any]] = []
-    after: str | None = None
-    while True:
-        payload = json.dumps({"query": ISSUES_QUERY % LINEAR_TEAM, "variables": {"after": after}})
-        request = urllib.request.Request(
-            LINEAR_URL,
-            data=payload.encode("utf-8"),
-            headers={"Authorization": key, "Content-Type": "application/json"},
-        )
-        try:
-            with urllib.request.urlopen(request, timeout=30) as response:
-                data = json.loads(response.read().decode("utf-8"))
-        except (urllib.error.URLError, TimeoutError) as error:
-            print(f"trace: Linear unreachable: {error.__class__.__name__}", file=sys.stderr)
-            return 4
-        if data.get("errors"):
-            print(
-                f"trace: Linear refused the query: {data['errors'][0].get('message')}",
-                file=sys.stderr,
-            )
-            return 4
-        page = data["data"]["issues"]
-        for node in page["nodes"]:
-            issues.append(
-                {
-                    "identifier": node["identifier"],
-                    "title": node["title"],
-                    "url": node["url"],
-                    "description": node.get("description") or "",
-                    "created_at": node["createdAt"],
-                    "completed_at": node.get("completedAt"),
-                    "state": node["state"]["name"],
-                    "state_type": node["state"]["type"],
-                    "parent": (node.get("parent") or {}).get("identifier"),
-                    "comments": [c["body"] for c in node["comments"]["nodes"]],
-                }
-            )
-        if not page["pageInfo"]["hasNextPage"]:
-            break
-        after = page["pageInfo"]["endCursor"]
-    write_snapshot(issues, source="linear-graphql", complete=True)
+    write_snapshot(issues, source="github-rest", complete=True)
     print(json.dumps({"issues": len(issues), "snapshot": snapshot_path().as_posix()}))
     return 0
 
 
 def write_snapshot(issues: list[dict[str, Any]], source: str, complete: bool) -> None:
     trace_dir().mkdir(parents=True, exist_ok=True)
-    snapshot_path().write_text(
+    temporary = snapshot_path().with_suffix(".tmp")
+    temporary.write_text(
         json.dumps(
             {
                 "fetched_at": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
                 "source": source,
-                "team": LINEAR_TEAM,
+                "repository": REPOSITORY,
                 "complete": complete,
                 "issues": issues,
             },
@@ -716,6 +704,7 @@ def write_snapshot(issues: list[dict[str, Any]], source: str, complete: bool) ->
         ),
         encoding="utf-8",
     )
+    temporary.replace(snapshot_path())
 
 
 # ------------------------------------------------------------------------------------- build
@@ -726,7 +715,14 @@ def load(revision: str = "HEAD") -> Graph:
     collect_markdown(graph)
     collect_external(graph)
     collect_commits(graph, revision)
-    collect_linear(graph)
+    collect_github(graph)
+    # Retain original trailer text but count each issue once.
+    aliases = {node["legacy"]: ident for ident, node in graph.nodes.items()
+               if node.get("kind") == "issue" and node.get("legacy")}
+    graph.edges = list(dict.fromkeys((src, kind, aliases.get(dst, dst)) for src, kind, dst in graph.edges))
+    for alias in aliases:
+        if graph.nodes.get(alias, {}).get("stub"):
+            del graph.nodes[alias]
     return graph
 
 
@@ -827,7 +823,7 @@ def coverage(stats: dict[str, Any], problems: list[str]) -> str:
     rows = [
         ("Sessions", stats["nodes"].get("session", 0)),
         ("Decisions", stats["nodes"].get("decision", 0)),
-        ("Specs (frontmatter decisions/linear)", stats["nodes"].get("spec", 0)),
+        ("Specs (frontmatter decisions/github)", stats["nodes"].get("spec", 0)),
         ("Issues in the snapshot", stats["nodes"].get("issue", 0)),
         (f"Commits since the cutover ({CUTOVER})", stats["commits_since_cutover"]),
         ("… with Refs", stats["with_refs"]),
@@ -840,7 +836,7 @@ def coverage(stats: dict[str, Any], problems: list[str]) -> str:
         f"Generated {dt.datetime.now(dt.UTC).isoformat(timespec='seconds')} by "
         "`docs/tools/trace.py build` (SPEC-02). Not committed.",
         "",
-        f"Linear snapshot: {snap_line}",
+        f"GitHub snapshot: {snap_line}",
         "",
         "| Measure | Count |",
         "| --- | ---: |",
@@ -861,12 +857,12 @@ def check_refs(graph: Graph, where: str, info: dict[str, Any]) -> list[str]:
     problems: list[str] = []
     if not (info["refs"] or info["refs_none"] or info["refs_unnamed"]):
         problems.append(
-            f"{where}: no Refs: trailer (fix: end the message with `Refs: OVE-n` or a session "
+            f"{where}: no Refs: trailer (fix: end the message with `Refs: GH-n` or a session "
             "id such as `Refs: AS-S3`; a chore says `Refs: none <reason>`)"
         )
     for value in info["refs_unnamed"]:
         problems.append(
-            f"{where}: `Refs: {value}` names no id (ids look like OVE-225, AS-S3, AS-D40)"
+            f"{where}: `Refs: {value}` names no id (ids look like GH-10, AS-S3, AS-D40)"
         )
     for ident in [*info["refs"], *info["decisions"]]:
         if graph.resolves(ident):
@@ -884,7 +880,7 @@ def check_refs(graph: Graph, where: str, info: dict[str, Any]) -> list[str]:
 def resolve_hint(ident: str) -> str:
     kind = kind_of(ident)
     if kind == "issue":
-        return "not in the Linear snapshot; `./dev trace linear pull` refreshes it"
+        return "not in the GitHub snapshot; `./dev trace github pull` refreshes it"
     if kind == "session":
         return "no answers file here, in the review workspace or in Mission Control has this `id:`"
     if kind == "decision":
@@ -906,7 +902,7 @@ def check_all(graph: Graph, revision_range: str | None) -> list[str]:
     in_range: set[str] | None = None
     if revision_range:
         in_range = set(git("rev-list", revision_range).split())
-    # The Linear snapshot holds the whole OVE team; only the issues this repository's commits cite
+    # The GitHub snapshot holds the private design repository; only the issues this repository's commits cite
     # are checked here (the other repositories report their own).
     cited = {dst for src, kind, dst in graph.edges if kind == "implements"}
     for ident, node in graph.nodes.items():
@@ -941,7 +937,7 @@ def check_all(graph: Graph, revision_range: str | None) -> list[str]:
         ):
             for target in ANY_ID.findall(str(node.get("becomes", ""))):
                 if kind_of(target) == "issue" and not graph.resolves(target):
-                    problems.append(f"decision {ident}: Becomes {target}, which is not in Linear")
+                    problems.append(f"decision {ident}: Becomes {target}, which is not in GitHub")
         if kind == "issue" and not node.get("stub") and ident in cited:
             if str(node.get("created_at", ""))[:10] >= CUTOVER:
                 goals = node.get("goal", [])
@@ -1101,11 +1097,13 @@ def describe(ident: str, node: dict[str, Any]) -> list[str]:
 
 def show(ident: str, as_json: bool) -> int:
     graph = load()
-    start = resolve_start(graph, ident)
+    canonical = next((key for key, node in graph.nodes.items()
+                      if node.get("kind") == "issue" and node.get("legacy") == ident), ident)
+    start = resolve_start(graph, canonical)
     if start is None:
         print(
-            f"trace: no record named {ident!r} (ids look like OVE-225, AS-S3, AS-D40, ADR-0064, "
-            "ID-1, a commit SHA or a repository path; issues need a Linear snapshot)",
+            f"trace: no record named {ident!r} (ids look like GH-10, AS-S3, AS-D40, ADR-0064, "
+            "ID-1, a commit SHA or a repository path; issues need a GitHub snapshot)",
             file=sys.stderr,
         )
         return 3
@@ -1155,8 +1153,8 @@ def show(ident: str, as_json: bool) -> int:
                 print(f"  {line}")
     if not graph.snapshot:
         print(
-            "\n(no Linear snapshot: issue state and completion are not shown; "
-            "`./dev trace linear pull`)"
+            "\n(no GitHub snapshot: issue state and completion are not shown; "
+            "`./dev trace github pull`)"
         )
     return 0
 
@@ -1186,16 +1184,16 @@ def main() -> int:
         help="check the commits of a range, e.g. origin/main..HEAD",
     )
     p_check.add_argument("--mode", choices=("warn", "block"), default=None)
-    p_linear = sub.add_parser("linear", help="the Linear snapshot")
-    p_linear.add_argument("action", choices=("pull",))
+    p_github = sub.add_parser("github", help="the GitHub snapshot")
+    p_github.add_argument("action", choices=("pull",))
     args = parser.parse_args()
 
     if args.command == "show":
         return show(args.id, args.json)
     if args.command == "build":
         return build()
-    if args.command == "linear":
-        return linear_pull()
+    if args.command == "github":
+        return github_pull()
     mode = args.mode or os.environ.get("SDLC_TRACE", "warn")
     if mode not in ("warn", "block"):
         print(f"trace: SDLC_TRACE={mode!r} must be warn or block", file=sys.stderr)

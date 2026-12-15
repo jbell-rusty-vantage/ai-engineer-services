@@ -19,5 +19,5 @@ lab-results/
 .scratch/
 internal_hidden_docs/
 
-# Provenance trace output and the Linear snapshot (issue text; this repository is public)
+# Provenance trace output and the GitHub snapshot (issue text; this repository is public)
 .sdlc/

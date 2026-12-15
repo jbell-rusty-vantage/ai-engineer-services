@@ -4,6 +4,8 @@
 product API, the user API and the AI Engineer assistant's tooling. The code here is a prototype; do not treat its
 stack, layout or transports as decided. See [status](README.md#status-not-yet-architected).
 
+Use [private BellLabs GitHub Issues](https://github.com/jbell-rusty-vantage/belllabs-design/issues) for internal work. Search by `aiengineer/ai-engineer-services` or use a known issue number in `jbell-rusty-vantage/belllabs-design`. Keep private issue text out of public repositories.
+
 The AI Engineer product API, MCP server (stdio and remote HTTP), `aieng` CLI, typed client and agent skills, over the
 schema of `../ai-engineer-db-contract`. Read `../AGENTS.md` and `../../AGENTS.md` first. Proven on the disposable lab
 stack only, not deployed. Map of what a user can reach: [features](features/README.md); design:
@@ -19,6 +21,10 @@ stack only, not deployed. Map of what a user can reach: [features](features/READ
 
 Also `./dev doctor`, `./dev test unit|surface`, `./dev hooks install`, `./dev planes list|show|check` and
 `./dev db status|schema|query --plane P` (read-only; `--plane` always required). PowerShell: `.\dev`.
+
+For the named cloud profile, use `./dev aieng profile`, `./dev aieng temporal <mission-control-run-uuid>`,
+`./dev aieng db` or `./dev aieng artifact <artifact-uuid>`. Set `MC_RUNTIME_DIR` to the Mission Control checkout
+with the runner when using an independent clone. Its `docs/AI-ENGINEER-CLOUD.md` describes credentials and results.
 
 ## Boundaries, each with its check
 
@@ -36,7 +42,7 @@ Also `./dev doctor`, `./dev test unit|surface`, `./dev hooks install`, `./dev pl
 | Local by default: scripts load only `.env.lab` (loopback lab); a remote needs `AIENG_DB_REMOTE_CONFIRM=<project ref>`; lab scripts refuse any remote | `config.test.ts`; `./dev status` `database_target` |
 | Database names are read only by `packages/application/src/config.ts`; every variable is registered | `config/env.registry.yaml`, [environment](docs/ENVIRONMENT.md) |
 | Knowledge capabilities belong to `../../platform/agent-knowledge-services` (its HTTP client only); missions to `../../platform/agentic-mission-control`; `../ai-engineer-web` is a client, no product logic there | review |
-| Every commit ends with `Refs:` (OVE-n, B08-S<n>, D-<n>, AS-S<n>, ADR-NNNN), and `Decisions:` / `Docs:` when they apply | commit-msg hook and CI `provenance` job, warn-only ([provenance](features/provenance.md)) |
+| Every commit ends with `Refs:` (GH-n, B08-S<n>, D-<n>, AS-S<n>, ADR-NNNN), and `Decisions:` / `Docs:` when they apply | commit-msg hook and CI `provenance` job, warn-only ([provenance](features/provenance.md)) |
 | The fast gate passes on Linux | `.github/workflows/ci.yml` runs `./dev check` |
 
 ## Rules
