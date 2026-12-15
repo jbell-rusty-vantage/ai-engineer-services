@@ -10,7 +10,7 @@
   "scripts": {
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
+    "test": "turbo run test && node --test packages/source-intake/*.test.mjs",
     "lint": "biome check .",
     "format": "biome format --write .",
     "dev:api": "pnpm --filter @aiengineer/service-api dev",
