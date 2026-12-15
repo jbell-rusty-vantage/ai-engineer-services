@@ -7,9 +7,9 @@
 ## Call graph
 
 ```
- web app ─┐                     ┌─ apps/api (Fastify) ──┐
- CLI ─────┼─ packages/client ──►│  HTTP /v1/...         │
- local MCP┘   (HTTP, ProductPort)└──────────┬───────────┘
+ CLI ─────┐                     ┌─ apps/api (Fastify) ──┐
+ local MCP┴─ packages/client ──►│  HTTP /v1/...         │
+              (HTTP, ProductPort)└──────────┬───────────┘
                                              ▼
  remote MCP (apps/mcp remote-host) ──► packages/application (ProductService, ProductPort in process)
                                              │
@@ -22,7 +22,7 @@
 ```
 
 - **In process:** the API and the remote MCP server call `ProductService` and `SchemaWorkspace` directly.
-- **Out of process:** the CLI, the local MCP server and the web app call the API through `AiEngineerClient`.
+- **Out of process:** the CLI and the local MCP server call the API through `AiEngineerClient`.
 - `ProductPort` (operations) and `SchemaPort` (schema navigation) are the interfaces both sides implement, so
   `publishSite` and every MCP tool run unchanged on either.
 - `packages/contracts` holds the three catalogs every surface reads: operations (`operations.ts`), the agent-facing

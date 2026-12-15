@@ -32,7 +32,7 @@ export interface CatalogEntry {
   readonly summary: string;
 }
 
-/** Typed HTTP client for the AI Engineer product API; used by the CLI, the local MCP server and the web app. */
+/** Typed HTTP client for the AI Engineer product API; used by the CLI and the local MCP server. */
 export class AiEngineerClient implements ProductPort, SchemaPort {
   private readonly baseUrl: string;
   private readonly fetchImpl: typeof fetch;
