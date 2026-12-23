@@ -33,7 +33,7 @@ GitHub: [`jbell-rusty-vantage/ai-engineer-services`](https://github.com/jbell-ru
 | --- | --- | --- |
 | `packages/contracts` | `@aiengineer/service-contracts` | Operation catalog, payload schemas, error codes, request shapes, `ProductPort`; the surface catalog (jobs, MCP tools, CLI commands) and the guide |
 | `packages/application` | `@aiengineer/service-application` | Product use cases over the database gateway, knowledge reads, schema navigation, object storage and artifact custody; the database release check |
-| [`packages/source-intake`](packages/source-intake/README.md) | Local daily task | Stages official AI Engineer World's Fair playlist metadata and available English transcripts in AI Engineer Storage. Also collects Matthew Berman uploads. |
+| [`packages/source-intake`](packages/source-intake/README.md) | Local daily task | Stages metadata for all public AI Engineer uploads and available English transcripts in AI Engineer Storage. Also collects Matthew Berman uploads. |
 | `vendor` | `@aiengineer/database-contract` | The pinned database contract package (a tarball packed by `ai-engineer-db-contract`); `packages/application` depends on it |
 | `packages/client` | `@aiengineer/service-client` | Typed HTTP client and site publishing; used by the CLI and the local MCP server |
 | `apps/api` | `@aiengineer/service-api` | HTTP API (Fastify) |

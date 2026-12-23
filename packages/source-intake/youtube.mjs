@@ -42,31 +42,39 @@ async function* pages(key, resource, params) {
 }
 
 export async function catalog(key, source) {
-  const playlists = [];
-  if (source.handle === "matthew_berman") {
-    for await (const channel of pages(key, "channels", { part: "contentDetails", id: source.channel })) {
-      playlists.push(channel.contentDetails.relatedPlaylists.uploads);
-    }
-  } else {
-    for await (const playlist of pages(key, "playlists", { part: "snippet", channelId: source.channel })) {
-      if (/world['’]?s\s+fair|\baiewf/i.test(playlist.snippet.title)) playlists.push(playlist.id);
-    }
-  }
-  if (!playlists.length) throw new Error(`No qualifying playlists for ${source.handle}`);
   const records = new Map();
-  for (const playlistId of playlists) {
-    const params = { part: "snippet,contentDetails,status", playlistId };
-    for await (const item of pages(key, "playlistItems", params)) {
-      const { videoId, videoPublishedAt } = item.contentDetails;
-      const { title, description, videoOwnerChannelId } = item.snippet;
-      if (item.status.privacyStatus !== "public" || !videoPublishedAt) continue;
-      if (!/^[\w-]{11}$/.test(videoId)) throw new Error("Unexpected YouTube video ID");
-      if (!records.has(videoId)) {
-        records.set(videoId, { videoId, title, description, publishedAt: videoPublishedAt,
-          channelId: videoOwnerChannelId, url: `https://www.youtube.com/watch?v=${videoId}`, playlistIds: [] });
+  let playlistId;
+  for await (const channel of pages(key, "channels", { part: "contentDetails", id: source.channel })) {
+    playlistId = channel.contentDetails?.relatedPlaylists?.uploads;
+  }
+  if (!playlistId) throw new Error(`Missing uploads playlist for ${source.handle}`);
+  const params = { part: "snippet,contentDetails,status", playlistId };
+  for await (const item of pages(key, "playlistItems", params)) {
+    const { videoId, videoPublishedAt } = item.contentDetails;
+    const { title, description, videoOwnerChannelId } = item.snippet;
+    if (item.status.privacyStatus !== "public" || !videoPublishedAt) continue;
+    if (!/^[\w-]{11}$/.test(videoId)) throw new Error("Unexpected YouTube video ID");
+    records.set(videoId, { videoId, title, description, publishedAt: videoPublishedAt,
+      channelId: videoOwnerChannelId, url: `https://www.youtube.com/watch?v=${videoId}`, playlistIds: [playlistId] });
+  }
+  if (!records.size) throw new Error(`No public uploads for ${source.handle}`);
+
+  // Optional event tags must never block staging the channel's uploads.
+  if (source.handle === "aiDotEngineer") {
+    try {
+      for await (const playlist of pages(key, "playlists", { part: "snippet", channelId: source.channel })) {
+        if (!/world['’]?s\s+fair|\baiewf/i.test(playlist.snippet.title)) continue;
+        try {
+          for await (const item of pages(key, "playlistItems", { part: "contentDetails", playlistId: playlist.id })) {
+            const ids = records.get(item.contentDetails.videoId)?.playlistIds;
+            if (ids && !ids.includes(playlist.id)) ids.push(playlist.id);
+          }
+        } catch (error) {
+          console.warn(`Incomplete tags for ${playlist.id}: ${error.message}`);
+        }
       }
-      const memberships = records.get(videoId).playlistIds;
-      if (!memberships.includes(playlistId)) memberships.push(playlistId);
+    } catch (error) {
+      console.warn(`Incomplete playlist discovery: ${error.message}`);
     }
   }
   return records;
